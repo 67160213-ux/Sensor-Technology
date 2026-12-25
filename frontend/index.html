@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TGAM AI Emotion Recognition – Raspberry Pi Edge AI</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">EEG</div>
+        <div>
+          <h1>TGAM AI</h1>
+          <span>Raspberry Pi Edge AI</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-page="home">1. Home Dashboard</button>
+        <button class="nav-item" data-page="detection">2. Emotion Detection</button>
+        <button class="nav-item" data-page="collection">3. Data Collection</button>
+        <button class="nav-item" data-page="training">4. Model Training</button>
+        <button class="nav-item" data-page="evaluation">5. Model Evaluation</button>
+        <button class="nav-item" data-page="settings">6. System Settings</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="sidebar-ws-status">WS: Connecting...</div>
+        <div class="status-pill" id="sidebar-sensor-status">TGAM: Disconnected</div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- PAGE 1: HOME DASHBOARD -->
+      <section id="page-home" class="page active">
+        <header class="page-header">
+          <div>
+            <h2>Home Dashboard</h2>
+            <p>ภาพรวมสถานะ TGAM Sensor, Raspberry Pi 4 และสัญญาณสมองแบบเรียลไทม์</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-quick-connect" class="btn btn-primary">Connect TGAM</button>
+            <button id="btn-quick-disconnect" class="btn btn-secondary">Disconnect</button>
+          </div>
+        </header>
+
+        <div class="grid-4">
+          <div class="card stat-card">
+            <span class="stat-label">TGAM Connection</span>
+            <strong id="home-conn-status" class="stat-value">Disconnected</strong>
+            <small id="home-conn-detail" class="stat-sub">Port: - | Baud: -</small>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Signal Quality</span>
+            <strong id="home-signal-quality" class="stat-value">NO_CONTACT</strong>
+            <small id="home-poor-signal" class="stat-sub">Poor Signal: 200 | Fs: 0 Hz</small>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Current Emotion</span>
+            <strong id="home-emotion" class="stat-value">WAITING</strong>
+            <small id="home-confidence" class="stat-sub">Confidence: -</small>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Raspberry Pi Status</span>
+            <strong id="home-cpu-ram" class="stat-value">CPU -% | RAM -%</strong>
+            <small id="home-temp" class="stat-sub">Temp: - °C</small>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Real-time EEG Waveform (Raw vs Filtered)</h3>
+            <div class="legend">
+              <span class="dot raw"></span> Raw EEG
+              <span class="dot filt"></span> Filtered (1–40 Hz)
+            </div>
+          </div>
+          <canvas id="home-eeg-canvas" width="900" height="280"></canvas>
+        </div>
+      </section>
+
+      <!-- PAGE 2: EMOTION DETECTION -->
+      <section id="page-detection" class="page">
+        <header class="page-header">
+          <div>
+            <h2>AI Emotion Detection</h2>
+            <p>จำแนกกลุ่มอารมณ์เชิงบวก / เชิงลบ สำหรับบุคคลใหม่แบบ Real-time (Window-based)</p>
+          </div>
+          <div class="header-actions inline-form">
+            <input id="pred-participant-id" type="text" value="NEW001" placeholder="Participant ID" />
+            <button id="btn-start-pred" class="btn btn-primary">Start Prediction</button>
+            <button id="btn-stop-pred" class="btn btn-danger">Stop</button>
+          </div>
+        </header>
+
+        <div id="emotion-hero" class="emotion-hero state-waiting">
+          <div class="hero-tag">AI EMOTION DETECTION</div>
+          <div class="hero-sub">CURRENT EMOTION</div>
+          <div id="hero-label" class="hero-label">WAITING</div>
+          <div id="hero-thai" class="hero-thai">กรุณาเชื่อมต่อ TGAM และกด Start Prediction</div>
+          <div class="hero-metrics">
+            <span id="hero-confidence">Confidence: -</span>
+            <span id="hero-quality">Signal Quality: -</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Recent Window Predictions</h3>
+          <div id="pred-history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: DATA COLLECTION -->
+      <section id="page-collection" class="page">
+        <header class="page-header">
+          <div>
+            <h2>Data Collection &amp; Manual Labeling</h2>
+            <p>เก็บข้อมูล Raw EEG แบบ Trial-based พร้อม Self-report Label</p>
+          </div>
+          <div class="header-actions">
+            <button id="btn-build-dataset" class="btn btn-primary">Build Feature Dataset</button>
+            <a href="/api/recording/dataset/export-csv" class="btn btn-secondary">Export CSV</a>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. Register Participant</h3>
+            <div class="form-grid">
+              <input id="col-pid" type="text" placeholder="Participant ID (e.g. P001)" />
+              <input id="col-age" type="number" placeholder="Age" />
+              <select id="col-gender">
+                <option value="">Gender (Optional)</option>
+                <option value="Female">Female</option>
+                <option value="Male">Male</option>
+                <option value="Other">Other</option>
+              </select>
+              <label class="checkbox-row">
+                <input id="col-consent" type="checkbox" checked />
+                ผู้เข้าร่วมยินยอม (Informed Consent)
+              </label>
+              <button id="btn-add-participant" class="btn btn-primary">Add Participant</button>
+            </div>
+            <div id="participant-list" class="mini-list"></div>
+          </div>
+
+          <div class="card">
+            <h3>2. Trial Recording Control</h3>
+            <div class="form-grid">
+              <select id="rec-participant"></select>
+              <select id="rec-stimulus">
+                <option value="video">Video Stimulus</option>
+                <option value="image">Image Stimulus</option>
+                <option value="audio">Audio / Music</option>
+                <option value="rest">Rest / Baseline</option>
+              </select>
+              <input id="rec-duration" type="number" value="60" min="10" max="600" placeholder="Duration (sec)" />
+            </div>
+
+            <div class="label-btn-group">
+              <button class="btn label-btn active" data-label="1">Positive Emotion (1)</button>
+              <button class="btn label-btn" data-label="0">Negative Emotion (0)</button>
+              <button class="btn label-btn" data-label="-1">Neutral / Exclude (-1)</button>
+              <button class="btn label-btn" data-label="baseline">Baseline</button>
+            </div>
+
+            <div class="rec-controls">
+              <button id="btn-rec-start" class="btn btn-primary">Start Recording</button>
+              <button id="btn-rec-stop" class="btn btn-danger" disabled>Stop Recording</button>
+              <div class="timer-box">
+                <span id="rec-timer">00:00</span>
+                <small id="rec-samples">Samples: 0</small>
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top: 12px;">
+              <input id="rec-self-report" type="text" placeholder="Self-report after trial (e.g. Happy, Stressed)" />
+            </div>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-header">
+            <h3>Data Collection Real-time EEG</h3>
+            <span id="col-signal-badge" class="badge">Signal: -</span>
+          </div>
+          <canvas id="col-eeg-canvas" width="900" height="220"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>Recorded Trials</h3>
+          <div id="trials-table-wrap" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- PAGE 4: MODEL TRAINING -->
+      <section id="page-training" class="page">
+        <header class="page-header">
+          <div>
+            <h2>Model Training</h2>
+            <p>ฝึกและเปรียบเทียบโมเดลแบบ Cross-Subject (Leave-One-Subject-Out)</p>
+          </div>
+        </header>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Training Configuration</h3>
+            <div id="train-dataset-summary" class="info-box">Loading dataset summary...</div>
+            <div class="form-grid" style="margin-top: 12px;">
+              <label>Models to Compare:</label>
+              <div class="checkbox-group">
+                <label><input type="checkbox" class="train-model-cb" value="logistic_regression" checked /> Logistic Regression</label>
+                <label><input type="checkbox" class="train-model-cb" value="random_forest" checked /> Random Forest</label>
+                <label><input type="checkbox" class="train-model-cb" value="svm_rbf" checked /> SVM (RBF)</label>
+                <label><input type="checkbox" class="train-model-cb" value="knn" checked /> K-Nearest Neighbors</label>
+              </div>
+              <select id="train-scaler">
+                <option value="standard">StandardScaler</option>
+                <option value="robust">RobustScaler</option>
+              </select>
+              <button id="btn-start-train" class="btn btn-primary">Start Training &amp; Export</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Training Progress</h3>
+            <div class="progress-bar-bg">
+              <div id="train-progress-bar" class="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+            <p id="train-status-msg" class="muted">Idle</p>
+            <div id="train-result-box" class="info-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 5: MODEL EVALUATION -->
+      <section id="page-evaluation" class="page">
+        <header class="page-header">
+          <div>
+            <h2>Model Evaluation</h2>
+            <p>ผลการทดสอบ Cross-Subject, Precision, Recall, F1-score และ Confusion Matrix</p>
+          </div>
+          <button id="btn-refresh-eval" class="btn btn-secondary">Refresh Report</button>
+        </header>
+
+        <div id="eval-content" class="card">
+          <p class="muted">Loading evaluation report...</p>
+        </div>
+      </section>
+
+      <!-- PAGE 6: SYSTEM SETTINGS -->
+      <section id="page-settings" class="page">
+        <header class="page-header">
+          <div>
+            <h2>System Settings</h2>
+            <p>ตั้งค่า Serial Port, Baud Rate, Filter, Window Size และ Confidence Threshold</p>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="form-grid-2">
+            <div>
+              <label>Serial Port</label>
+              <div class="inline-form">
+                <select id="set-port-select"></select>
+                <button id="btn-scan-ports" class="btn btn-secondary">Scan</button>
+                <button id="btn-probe-baud" class="btn btn-secondary">Probe Baud</button>
+              </div>
+            </div>
+            <div>
+              <label>Baud Rate</label>
+              <input id="set-baud" type="number" value="57600" />
+            </div>
+            <div>
+              <label>Expected Sampling Rate (Hz)</label>
+              <input id="set-fs" type="number" value="512" />
+            </div>
+            <div>
+              <label>Poor Signal Threshold (0–200)</label>
+              <input id="set-poor-thr" type="number" value="50" />
+            </div>
+            <div>
+              <label>Bandpass Low (Hz)</label>
+              <input id="set-bp-low" type="number" step="0.5" value="1.0" />
+            </div>
+            <div>
+              <label>Bandpass High (Hz)</label>
+              <input id="set-bp-high" type="number" step="0.5" value="40.0" />
+            </div>
+            <div>
+              <label>Notch Frequency (Hz)</label>
+              <input id="set-notch" type="number" value="50" />
+            </div>
+            <div>
+              <label>Window Size (seconds)</label>
+              <input id="set-win-sec" type="number" step="0.5" value="4.0" />
+            </div>
+            <div>
+              <label>Confidence Threshold (0.50–0.99)</label>
+              <input id="set-conf-thr" type="number" step="0.05" value="0.65" />
+            </div>
+            <div>
+              <label>Active Model</label>
+              <select id="set-model"></select>
+            </div>
+          </div>
+          <div style="margin-top: 16px;">
+            <button id="btn-save-settings" class="btn btn-primary">Save Settings</button>
+            <span id="settings-save-msg" class="muted" style="margin-left: 12px;"></span>
+          </div>
+          <pre id="probe-output" class="code-box" style="display:none; margin-top: 12px;"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/ws.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

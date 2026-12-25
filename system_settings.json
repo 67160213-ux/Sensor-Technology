@@ -1,0 +1,20 @@
+{
+  "serial_port": "AUTO",
+  "baud_rate": 57600,
+  "sensor_model": "TGAM1/NeuroSky",
+  "expected_sampling_rate": 512.0,
+  "poor_signal_threshold": 50,
+  "bandpass_low_hz": 1.0,
+  "bandpass_high_hz": 40.0,
+  "filter_order": 4,
+  "notch_freq_hz": 50.0,
+  "notch_quality": 30.0,
+  "artifact_amplitude_uv": 1500.0,
+  "window_seconds": 4.0,
+  "window_overlap": 0.5,
+  "confidence_threshold": 0.65,
+  "smoothing_windows": 3,
+  "active_model_name": "emotion_model.pkl",
+  "host": "0.0.0.0",
+  "port": 8000
+}

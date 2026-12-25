@@ -1,0 +1,17 @@
+[Unit]
+Description=TGAM AI Emotion Recognition Edge Service
+After=network.target bluetooth.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/TGAM-Emotion-AI
+Environment="PYTHONPATH=/home/pi/TGAM-Emotion-AI"
+ExecStart=/home/pi/TGAM-Emotion-AI/.venv/bin/python backend/main.py
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/pi/TGAM-Emotion-AI/logs/service.log
+StandardError=append:/home/pi/TGAM-Emotion-AI/logs/service_error.log
+
+[Install]
+WantedBy=multi-user.target

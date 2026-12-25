@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Sensitive / Personal EEG Data (Never commit participant raw EEG!)
+data_collection/raw/
+data_collection/processed/
+data_collection/features/
+data_collection/metadata/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs (keep trained_models/ trackable for Raspberry Pi deployment via Git)
+logs/*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
